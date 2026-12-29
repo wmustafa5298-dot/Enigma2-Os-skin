@@ -165,17 +165,6 @@ jobs:
               <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
               <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bar.png" position="140,145" size="1640,210" alphatest="blend"/>
               <widget name="menu" position="320,410" size="1280,520" transparent="1" scrollbarMode="showNever" itemHeight="64" selectionPixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_sel.png" foregroundColor="text_white" foregroundColorSelected="text_white" font="Bold;34"/>
-              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_red.png" position="320,990" size="36,12" alphatest="blend"/>
-              <widget name="key_red" position="366,976" size="260,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
-              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_green.png" position="660,990" size="36,12" alphatest="blend"/>
-              <widget name="key_green" position="706,976" size="260,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
-            </screen>
-
-            <screen name="menu" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
-              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bg.png" position="0,0" size="1920,1080"/>
-              <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
-              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bar.png" position="140,145" size="1640,210" alphatest="blend"/>
-              <widget name="menu" position="320,410" size="1280,520" transparent="1" scrollbarMode="showNever" itemHeight="64" selectionPixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_sel.png" foregroundColor="text_white" foregroundColorSelected="text_white" font="Bold;34"/>
             </screen>
 
             <screen name="Setup" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
