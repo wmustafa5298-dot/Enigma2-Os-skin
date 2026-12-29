@@ -1,0 +1,251 @@
+name: Build Enigma2 FHD Skin IPK
+on: [push, workflow_dispatch]
+
+jobs:
+  build-ipk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Enigma2 skin project
+        run: |
+          set -euo pipefail
+          PKG="enigma2-plugin-skins-shashti-fhd"
+          ROOT="build_pkg/${PKG}"
+          rm -rf build_pkg
+          mkdir -p "${ROOT}/CONTROL"
+          mkdir -p "${ROOT}/usr/share/enigma2/ShashtiFHD/images"
+          mkdir -p "${ROOT}/usr/share/enigma2/ShashtiFHD/menu"
+
+          # نسخ أي صور يرفعها المستخدم في مجلد skin_assets/ إن وُجدت
+          if [ -d "skin_assets" ]; then
+            cp -r skin_assets/* "${ROOT}/usr/share/enigma2/ShashtiFHD/images/" 2>/dev/null || true
+          fi
+
+          cat > "${ROOT}/CONTROL/control" <<'EOF'
+          Package: enigma2-plugin-skins-shashti-fhd
+          Version: 1.0-r0
+          Section: base
+          Priority: optional
+          Architecture: all
+          Maintainer: Shashti TV
+          Description: Shashti FHD Skin with InfoBar and ChannelSelection
+          EOF
+
+          cat > "${ROOT}/CONTROL/postinst" <<'EOF'
+          #!/bin/sh
+          echo "ShashtiFHD installed. Restart Enigma2 GUI to apply."
+          exit 0
+          EOF
+          chmod 0755 "${ROOT}/CONTROL/postinst"
+
+          cat > "${ROOT}/usr/share/enigma2/ShashtiFHD/skin.xml" <<'EOF'
+          <skin>
+            <output id="0">
+              <resolution xres="1920" yres="1080" bpp="32"/>
+            </output>
+
+            <colors>
+              <color name="bg_dark" value="#080b10"/>
+              <color name="bar_top" value="#d9181e28"/>
+              <color name="bar_bot" value="#f2070a10"/>
+              <color name="accent_green" value="#4ade80"/>
+              <color name="accent_blue" value="#38bdf8"/>
+              <color name="accent_gold" value="#facc15"/>
+              <color name="focus_border" value="#e6d977"/>
+              <color name="focus_fill" value="#26334155"/>
+              <color name="text_white" value="#f8fafc"/>
+              <color name="text_muted" value="#94a3b8"/>
+              <color name="live_red" value="#dc2626"/>
+              <color name="sig_blue" value="#2563eb"/>
+              <color name="qual_cyan" value="#06b6d4"/>
+            </colors>
+
+            <fonts>
+              <font filename="nmsbd.ttf" name="Regular" scale="100"/>
+              <font filename="LiberationSans-Bold.ttf" name="Bold" scale="100"/>
+            </fonts>
+
+            <!-- ================= INFOBAR (مطابق للصورة الأولى) ================= -->
+            <screen name="InfoBar" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="transparent">
+              <!-- شارة LIVE بالأعلى يمين -->
+              <eLabel position="1670,36" size="200,56" backgroundColor="#ffffff" cornerRadius="6"/>
+              <eLabel position="1692,42" size="34,44" transparent="1" font="Bold;34" foregroundColor="live_red" text="●"/>
+              <widget source="session.CurrentService" render="Label" position="1728,42" size="132,44" transparent="1" font="Bold;34" foregroundColor="#090d16" text="LIVE"/>
+
+              <!-- شريط اسم القناة العلوي الشفاف -->
+              <eLabel position="0,786" size="1920,66" backgroundColor="#66111827"/>
+              <widget source="session.CurrentService" render="Label" position="36,794" size="1100,50" transparent="1" font="Bold;36" foregroundColor="accent_green" valign="center">
+                <convert type="ServiceName">Name</convert>
+              </widget>
+
+              <!-- شارات الدقة والصوت والتشفير يمين الشريط -->
+              <eLabel position="1480,798" size="88,42" backgroundColor="#1e293b" cornerRadius="6"/>
+              <widget source="session.CurrentService" render="Label" position="1480,798" size="88,42" transparent="1" halign="center" valign="center" font="Bold;22" foregroundColor="text_white">
+                <convert type="ServiceInfo">VideoWidth</convert>
+              </widget>
+              <eLabel position="1580,798" size="84,42" backgroundColor="#1e293b" cornerRadius="6"/>
+              <eLabel position="1580,798" size="84,42" transparent="1" halign="center" valign="center" font="Bold;22" foregroundColor="text_white" text="AC3"/>
+              <eLabel position="1678,798" size="56,42" backgroundColor="#334155" cornerRadius="6"/>
+              <eLabel position="1678,798" size="56,42" transparent="1" halign="center" valign="center" font="Bold;20" foregroundColor="text_white" text="TXT"/>
+              <eLabel position="1748,798" size="54,42" backgroundColor="#ca8a04" cornerRadius="6"/>
+              <eLabel position="1748,798" size="54,42" transparent="1" halign="center" valign="center" font="Bold;22" foregroundColor="#090d16" text="$"/>
+              <eLabel position="1814,798" size="64,42" backgroundColor="#334155" cornerRadius="6"/>
+              <eLabel position="1814,798" size="64,42" transparent="1" halign="center" valign="center" font="Bold;20" foregroundColor="text_white" text="TV"/>
+
+              <!-- اللوحة السفلية الرئيسية -->
+              <eLabel position="0,852" size="1920,228" backgroundColor="bar_bot"/>
+
+              <!-- شعار القناة + الرقم -->
+              <widget source="session.CurrentService" render="Picon" position="32,876" size="160,108" alphatest="blend">
+                <convert type="ServiceName">Reference</convert>
+              </widget>
+              <widget source="session.CurrentService" render="Label" position="208,882" size="150,96" transparent="1" valign="center" font="Regular;78" foregroundColor="text_white">
+                <convert type="ServiceInfo">LogicChNumber</convert>
+              </widget>
+
+              <!-- فاصل عمودي -->
+              <eLabel position="378,876" size="2,176" backgroundColor="#334155"/>
+
+              <!-- EPG الحالي والتالي + شريط التقدم -->
+              <widget source="session.Event_Now" render="Label" position="540,872" size="770,46" transparent="1" font="Bold;32" foregroundColor="accent_blue" noWrap="1">
+                <convert type="EventName">Name</convert>
+              </widget>
+              <widget source="session.Event_Now" render="Progress" position="540,926" size="770,12" foregroundColor="accent_blue" backgroundColor="#1e293b">
+                <convert type="EventTime">Progress</convert>
+              </widget>
+              <widget source="session.Event_Next" render="Label" position="540,946" size="770,40" transparent="1" font="Regular;26" foregroundColor="text_muted" noWrap="1">
+                <convert type="EventName">Name</convert>
+              </widget>
+
+              <!-- أوقات البرامج -->
+              <widget source="session.Event_Now" render="Label" position="1330,872" size="290,36" transparent="1" halign="right" font="Regular;24" foregroundColor="accent_blue">
+                <convert type="EventTime">StartTime</convert>
+                <convert type="ClockToText">Format:%I:%M %p</convert>
+              </widget>
+              <widget source="session.Event_Now" render="Label" position="1330,908" size="290,32" transparent="1" halign="right" font="Regular;22" foregroundColor="accent_blue">
+                <convert type="EventTime">Duration</convert>
+                <convert type="ClockToText">AsLength</convert>
+              </widget>
+              <widget source="session.Event_Next" render="Label" position="1330,946" size="290,34" transparent="1" halign="right" font="Regular;22" foregroundColor="text_muted">
+                <convert type="EventTime">StartTime</convert>
+                <convert type="ClockToText">Format:%I:%M %p</convert>
+              </widget>
+
+              <!-- الساعة والتاريخ يمين -->
+              <widget source="global.CurrentTime" render="Label" position="1645,870" size="240,48" transparent="1" halign="right" font="Bold;34" foregroundColor="text_white">
+                <convert type="ClockToText">Format:%I:%M %p</convert>
+              </widget>
+              <widget source="global.CurrentTime" render="Label" position="1645,920" size="240,36" transparent="1" halign="right" font="Regular;24" foregroundColor="text_muted">
+                <convert type="ClockToText">Date</convert>
+              </widget>
+
+              <!-- التشفير والتردد والإشارة بالأسفل -->
+              <widget source="session.CurrentService" render="Label" position="410,1012" size="650,40" transparent="1" font="Bold;24" foregroundColor="accent_green">
+                <convert type="ServiceInfo">CaidList</convert>
+              </widget>
+              <widget source="session.FrontendInfo" render="Label" position="1080,1012" size="630,40" transparent="1" halign="right" font="Regular;24" foregroundColor="text_white">
+                <convert type="FrontendInfo">STRING</convert>
+              </widget>
+              <widget source="session.FrontendStatus" render="Progress" position="1724,1022" size="160,18" foregroundColor="accent_blue" backgroundColor="#1e293b">
+                <convert type="FrontendStatus">SNR</convert>
+              </widget>
+            </screen>
+
+            <!-- ================= CHANNEL SELECTION (مطابق للصورة الثانية) ================= -->
+            <screen name="ChannelSelection" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
+              <!-- إطار خارجي ذهبي خفيف -->
+              <eLabel position="16,16" size="1888,1048" backgroundColor="transparent" borderWidth="2" borderColor="#7c6623"/>
+
+              <!-- عنوان القمر / الباقة بالأعلى -->
+              <eLabel position="520,28" size="60,64" transparent="1" halign="center" valign="center" font="Bold;44" foregroundColor="text_white" text="&lt;"/>
+              <widget source="Title" render="Label" position="580,28" size="760,64" transparent="1" halign="center" valign="center" font="Bold;42" foregroundColor="text_white"/>
+              <eLabel position="1340,28" size="60,64" transparent="1" halign="center" valign="center" font="Bold;44" foregroundColor="text_white" text="&gt;"/>
+
+              <!-- قائمة القنوات مع Picon وشارات H265/HD -->
+              <widget name="list" position="48,112" size="1824,630"
+                      transparent="1"
+                      scrollbarMode="showOnDemand"
+                      itemHeight="78"
+                      colorServiceDescription="text_muted"
+                      colorServiceDescriptionSelected="text_white"
+                      serviceNumberFont="Regular;36"
+                      serviceNameFont="Regular;38"
+                      serviceInfoFont="Bold;24"
+                      picServiceIconLeft="68"
+                      picServiceIconSize="124,62"
+                      backgroundColorSelected="focus_fill"
+                      foregroundColorSelected="text_white"/>
+
+              <!-- فاصل أفقي -->
+              <eLabel position="48,756" size="1824,2" backgroundColor="#262d3a"/>
+
+              <!-- التشفير + SNR + التردد -->
+              <widget source="Service" render="Label" position="54,774" size="1100,46" transparent="1" font="Regular;32" foregroundColor="text_muted">
+                <convert type="ServiceInfo">CaidList</convert>
+              </widget>
+              <widget source="FrontendStatus" render="Label" position="1420,774" size="446,46" transparent="1" halign="right" font="Regular;32" foregroundColor="text_white">
+                <convert type="FrontendInfo">SNR</convert>
+              </widget>
+              <widget source="FrontendInfo" render="Label" position="54,824" size="1812,44" transparent="1" font="Regular;30" foregroundColor="text_muted">
+                <convert type="FrontendInfo">STRING</convert>
+              </widget>
+
+              <!-- مؤشرا الإشارة S و Q -->
+              <eLabel position="54,884" size="44,36" transparent="1" font="Bold;30" foregroundColor="text_white" text="S:"/>
+              <widget source="FrontendStatus" render="Progress" position="106,892" size="650,20" foregroundColor="sig_blue" backgroundColor="#1e293b">
+                <convert type="FrontendStatus">AGC</convert>
+              </widget>
+              <widget source="FrontendStatus" render="Label" position="770,882" size="130,38" transparent="1" font="Bold;30" foregroundColor="text_white">
+                <convert type="FrontendStatus">AGC</convert>
+              </widget>
+
+              <eLabel position="960,884" size="48,36" transparent="1" font="Bold;30" foregroundColor="text_white" text="Q:"/>
+              <widget source="FrontendStatus" render="Progress" position="1016,892" size="690,20" foregroundColor="qual_cyan" backgroundColor="#1e293b">
+                <convert type="FrontendStatus">SNR</convert>
+              </widget>
+              <widget source="FrontendStatus" render="Label" position="1720,882" size="146,38" transparent="1" halign="right" font="Bold;30" foregroundColor="text_white">
+                <convert type="FrontendStatus">SNR</convert>
+              </widget>
+
+              <!-- مفاتيح التحكم السفلية -->
+              <eLabel position="54,942" size="56,34" backgroundColor="#7f1d1d" borderWidth="2" borderColor="#ef4444"/>
+              <eLabel position="124,940" size="240,38" transparent="1" font="Regular;28" foregroundColor="text_white" text="Setup Fav"/>
+
+              <eLabel position="410,942" size="56,34" backgroundColor="#14532d" borderWidth="2" borderColor="#22c55e"/>
+              <eLabel position="480,940" size="220,38" transparent="1" font="Regular;28" foregroundColor="text_white" text="Edit CH"/>
+
+              <eLabel position="750,942" size="56,34" backgroundColor="#1e3a8a" borderWidth="2" borderColor="#3b82f6"/>
+              <eLabel position="820,940" size="180,38" transparent="1" font="Regular;28" foregroundColor="text_white" text="أ-ي"/>
+
+              <eLabel position="1320,942" size="96,34" backgroundColor="#334155" borderWidth="2" borderColor="#94a3b8"/>
+              <eLabel position="1430,940" size="436,38" transparent="1" halign="right" font="Regular;28" foregroundColor="text_white" text="إضافة إلى المفضلة"/>
+
+              <eLabel position="54,994" size="170,36" backgroundColor="#334155" borderWidth="2" borderColor="#94a3b8"/>
+              <eLabel position="238,992" size="260,38" transparent="1" font="Regular;28" foregroundColor="text_white" text="قناة البدء"/>
+
+              <eLabel position="540,994" size="56,34" backgroundColor="#14532d" borderWidth="2" borderColor="#22c55e"/>
+              <eLabel position="610,992" size="240,38" transparent="1" font="Regular;28" foregroundColor="text_white" text="معلومات"/>
+
+              <eLabel position="1120,992" size="260,38" transparent="1" halign="right" font="Regular;28" foregroundColor="text_white" text="قائمة المفضلة"/>
+              <eLabel position="1520,992" size="346,38" transparent="1" halign="right" font="Regular;28" foregroundColor="text_white" text="إعدادات"/>
+
+              <eLabel position="54,1036" size="150,32" backgroundColor="#334155" borderWidth="2" borderColor="#94a3b8"/>
+              <eLabel position="218,1034" size="340,34" transparent="1" font="Regular;26" foregroundColor="text_white" text="إظهار/إخفاء Guide"/>
+
+              <eLabel position="620,1034" size="340,34" transparent="1" font="Regular;26" foregroundColor="text_white" text="بحث القنوات"/>
+            </screen>
+          </skin>
+          EOF
+
+          # بناء حزمة .ipk المتوافقة مع opkg
+          tar -czf build_pkg/control.tar.gz -C "${ROOT}/CONTROL" .
+          tar -czf build_pkg/data.tar.gz -C "${ROOT}" usr
+          printf '2.0\n' > build_pkg/debian-binary
+          tar -czf "shashti-fhd_1.0-r0_all.ipk" -C build_pkg debian-binary control.tar.gz data.tar.gz
+          ls -lh shashti-fhd_1.0-r0_all.ipk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enigma2-shashti-fhd-ipk
+          path: shashti-fhd_1.0-r0_all.ipk
