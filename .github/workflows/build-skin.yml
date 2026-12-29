@@ -21,22 +21,20 @@ jobs:
           rm -rf build_pkg
           mkdir -p "${ROOT}/CONTROL" "${SKIN_DIR}/images" "${SKIN_DIR}/badges" "${SKIN_DIR}/fonts" "${SKIN_DIR}/menu"
 
-          # نسخ خطوط النظام المتوفرة لتكبير وتأمين العرض
           cp /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf "${SKIN_DIR}/fonts/Bold.ttf" 2>/dev/null || true
           cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "${SKIN_DIR}/fonts/Regular.ttf" 2>/dev/null || true
 
-          # نسخ أي ملفات يرفعها المستخدم في skin_assets/
           if [ -d "skin_assets" ]; then
             cp -r skin_assets/* "${SKIN_DIR}/images/" 2>/dev/null || true
           fi
 
-          # توليد شارات وخلفيات PNG حقيقية عبر Python PIL
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           import os
 
           out_badges = "build_pkg/enigma2-plugin-skins-shashti-fhd/usr/share/enigma2/ShashtiFHD/badges"
           out_img = "build_pkg/enigma2-plugin-skins-shashti-fhd/usr/share/enigma2/ShashtiFHD/images"
+          out_menu = "build_pkg/enigma2-plugin-skins-shashti-fhd/usr/share/enigma2/ShashtiFHD/menu"
 
           font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           font_sm = ImageFont.truetype(font_path, 22)
@@ -63,7 +61,6 @@ jobs:
           ]:
               make_badge(n, t, bg, fg)
 
-          # شارة LIVE
           live = Image.new("RGBA", (200, 56), (0, 0, 0, 0))
           dl = ImageDraw.Draw(live)
           dl.rounded_rectangle([0, 0, 199, 55], radius=10, fill="#ffffff")
@@ -71,7 +68,6 @@ jobs:
           dl.text((52, 11), "LIVE", fill="#090d16", font=font_md)
           live.save(os.path.join(out_badges, "live.png"))
 
-          # خلفية InfoBar و ChannelSelection
           bg_info = Image.new("RGBA", (1920, 294), (7, 10, 16, 242))
           ImageDraw.Draw(bg_info).rectangle([0, 0, 1920, 66], fill=(17, 24, 39, 175))
           bg_info.save(os.path.join(out_img, "infobar_bg.png"))
@@ -79,21 +75,54 @@ jobs:
           bg_ch = Image.new("RGBA", (1920, 1080), (8, 11, 16, 255))
           ImageDraw.Draw(bg_ch).rectangle([16, 16, 1904, 1064], outline=(124, 102, 35, 255), width=3)
           bg_ch.save(os.path.join(out_img, "ch_bg.png"))
+
+          # خلفية Menu الكلاسيكية الزرقاء مع الأقواس
+          menu_bg = Image.new("RGBA", (1920, 1080), (4, 12, 26, 255))
+          dm = ImageDraw.Draw(menu_bg)
+          dm.pieslice([-260, -220, 2180, 260], 0, 180, fill=(14, 92, 196, 255))
+          dm.pieslice([-260, 880, 2180, 1340], 180, 360, fill=(10, 110, 220, 255))
+          menu_bg.save(os.path.join(out_menu, "menu_bg.png"))
+
+          # شريط أيقونات Menu العلوية (7 خانات + تحديد ذهبي على الرابعة)
+          bar = Image.new("RGBA", (1640, 210), (0, 0, 0, 0))
+          db = ImageDraw.Draw(bar)
+          labels = ["SAT", "AV", "NET", "SET", "OSD", "RCU", "PVR"]
+          card_w = 210
+          gap = 20
+          for i, lbl in enumerate(labels):
+              x0 = i * (card_w + gap) + 10
+              x1 = x0 + card_w
+              y0, y1 = 15, 195
+              is_sel = (i == 3)
+              bg_col = (245, 185, 15, 255) if is_sel else (18, 120, 225, 255)
+              border_col = (255, 245, 190, 255) if is_sel else (155, 215, 255, 255)
+              db.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=bg_col, outline=border_col, width=5 if is_sel else 3)
+              db.ellipse([x0 + 55, y0 + 28, x1 - 55, y0 + 138], fill=(255, 255, 255, 55))
+              bbox = db.textbbox((0, 0), lbl, font=font_md)
+              tw = bbox[2] - bbox[0]
+              db.text((x0 + (card_w - tw) / 2, y1 - 46), lbl, fill=(15, 23, 42, 255) if is_sel else (255, 255, 255, 255), font=font_md)
+          bar.save(os.path.join(out_menu, "menu_bar.png"))
+
+          # شريط تحديد القائمة اللامع
+          sel = Image.new("RGBA", (1280, 62), (0, 0, 0, 0))
+          ds = ImageDraw.Draw(sel)
+          ds.rounded_rectangle([0, 0, 1279, 61], radius=30, fill=(24, 155, 245, 235), outline=(185, 235, 255, 255), width=3)
+          sel.save(os.path.join(out_menu, "menu_sel.png"))
           PY
 
           cat > "${ROOT}/CONTROL/control" <<'EOF'
           Package: enigma2-plugin-skins-shashti-fhd
-          Version: 1.1-r0
+          Version: 1.2-r0
           Section: base
           Priority: optional
           Architecture: all
           Maintainer: Shashti TV
-          Description: Full Shashti FHD Skin (InfoBar, SecondInfoBar, ChannelSelection, System Screens)
+          Description: Full Shashti FHD Skin (InfoBar, SecondInfoBar, ChannelSelection, Classic Menu, System Screens)
           EOF
 
           cat > "${ROOT}/CONTROL/postinst" <<'EOF'
           #!/bin/sh
-          echo "ShashtiFHD 1.1 installed. Restart Enigma2 GUI to apply."
+          echo "ShashtiFHD 1.2 installed. Restart Enigma2 GUI to apply."
           exit 0
           EOF
           chmod 0755 "${ROOT}/CONTROL/postinst"
@@ -120,6 +149,19 @@ jobs:
               <font filename="/usr/share/enigma2/ShashtiFHD/fonts/Regular.ttf" name="Regular" scale="100"/>
               <font filename="/usr/share/enigma2/ShashtiFHD/fonts/Bold.ttf" name="Bold" scale="100"/>
             </fonts>
+
+            <screen name="menu" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bg.png" position="0,0" size="1920,1080"/>
+              <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bar.png" position="140,145" size="1640,210" alphatest="blend"/>
+              <widget name="menu" position="320,410" size="1280,520" transparent="1" scrollbarMode="showNever" itemHeight="64" backgroundPixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_sel.png" foregroundColor="text_white" foregroundColorSelected="text_white" font="Bold;34"/>
+            </screen>
+
+            <screen name="Setup" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bg.png" position="0,0" size="1920,1080"/>
+              <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
+              <widget name="config" position="260,180" size="1400,720" transparent="1" itemHeight="62" font="Regular;32"/>
+            </screen>
 
             <screen name="InfoBar" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="transparent">
               <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/badges/live.png" position="1670,36" size="200,56" alphatest="blend"/>
@@ -188,10 +230,10 @@ jobs:
           tar -czf build_pkg/control.tar.gz -C "${ROOT}/CONTROL" .
           tar -czf build_pkg/data.tar.gz -C "${ROOT}" usr
           printf '2.0\n' > build_pkg/debian-binary
-          tar -czf "shashti-fhd_1.1-r0_all.ipk" -C build_pkg debian-binary control.tar.gz data.tar.gz
-          ls -lh shashti-fhd_1.1-r0_all.ipk
+          tar -czf "shashti-fhd_1.2-r0_all.ipk" -C build_pkg debian-binary control.tar.gz data.tar.gz
+          ls -lh shashti-fhd_1.2-r0_all.ipk
 
       - uses: actions/upload-artifact@v4
         with:
           name: enigma2-shashti-fhd-ipk-full
-          path: shashti-fhd_1.1-r0_all.ipk
+          path: shashti-fhd_1.2-r0_all.ipk
