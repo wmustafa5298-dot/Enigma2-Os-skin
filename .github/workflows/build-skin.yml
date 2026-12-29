@@ -76,19 +76,16 @@ jobs:
           ImageDraw.Draw(bg_ch).rectangle([16, 16, 1904, 1064], outline=(124, 102, 35, 255), width=3)
           bg_ch.save(os.path.join(out_img, "ch_bg.png"))
 
-          # خلفية Menu الكلاسيكية الزرقاء مع الأقواس
           menu_bg = Image.new("RGBA", (1920, 1080), (4, 12, 26, 255))
           dm = ImageDraw.Draw(menu_bg)
           dm.pieslice([-260, -220, 2180, 260], 0, 180, fill=(14, 92, 196, 255))
           dm.pieslice([-260, 880, 2180, 1340], 180, 360, fill=(10, 110, 220, 255))
           menu_bg.save(os.path.join(out_menu, "menu_bg.png"))
 
-          # شريط أيقونات Menu العلوية (7 خانات + تحديد ذهبي على الرابعة)
           bar = Image.new("RGBA", (1640, 210), (0, 0, 0, 0))
           db = ImageDraw.Draw(bar)
           labels = ["SAT", "AV", "NET", "SET", "OSD", "RCU", "PVR"]
-          card_w = 210
-          gap = 20
+          card_w, gap = 210, 20
           for i, lbl in enumerate(labels):
               x0 = i * (card_w + gap) + 10
               x1 = x0 + card_w
@@ -103,29 +100,43 @@ jobs:
               db.text((x0 + (card_w - tw) / 2, y1 - 46), lbl, fill=(15, 23, 42, 255) if is_sel else (255, 255, 255, 255), font=font_md)
           bar.save(os.path.join(out_menu, "menu_bar.png"))
 
-          # شريط تحديد القائمة اللامع
           sel = Image.new("RGBA", (1280, 62), (0, 0, 0, 0))
           ds = ImageDraw.Draw(sel)
           ds.rounded_rectangle([0, 0, 1279, 61], radius=30, fill=(24, 155, 245, 235), outline=(185, 235, 255, 255), width=3)
           sel.save(os.path.join(out_menu, "menu_sel.png"))
+
+          # أزرار الألوان السفلى (Red / Green / Yellow / Blue)
+          for name, col in [("key_red.png", "#dc2626"), ("key_green.png", "#16a34a"), ("key_yellow.png", "#eab308"), ("key_blue.png", "#2563eb")]:
+              k = Image.new("RGBA", (36, 12), (0, 0, 0, 0))
+              ImageDraw.Draw(k).rounded_rectangle([0, 0, 35, 11], radius=5, fill=col)
+              k.save(os.path.join(out_img, name))
           PY
 
           cat > "${ROOT}/CONTROL/control" <<'EOF'
           Package: enigma2-plugin-skins-shashti-fhd
-          Version: 1.2-r0
+          Version: 1.3-r0
           Section: base
           Priority: optional
           Architecture: all
           Maintainer: Shashti TV
-          Description: Full Shashti FHD Skin (InfoBar, SecondInfoBar, ChannelSelection, Classic Menu, System Screens)
+          Description: Full Shashti FHD Skin (Classic Menu, Setup, InfoBar, SecondInfoBar, ChannelSelection, MovieSelection, OSD)
           EOF
 
           cat > "${ROOT}/CONTROL/postinst" <<'EOF'
           #!/bin/sh
-          echo "ShashtiFHD 1.2 installed. Restart Enigma2 GUI to apply."
+          echo "ShashtiFHD 1.3 installed. Restart Enigma2 GUI to apply."
           exit 0
           EOF
           chmod 0755 "${ROOT}/CONTROL/postinst"
+
+          cat > "${ROOT}/CONTROL/postrm" <<'EOF'
+          #!/bin/sh
+          if [ -f /etc/enigma2/settings ]; then
+            sed -i '/^config\.skin\.primary_skin=ShashtiFHD\/skin\.xml$/d' /etc/enigma2/settings
+          fi
+          exit 0
+          EOF
+          chmod 0755 "${ROOT}/CONTROL/postrm"
 
           cat > "${SKIN_DIR}/skin.xml" <<'EOF'
           <skin>
@@ -154,13 +165,21 @@ jobs:
               <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bg.png" position="0,0" size="1920,1080"/>
               <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
               <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bar.png" position="140,145" size="1640,210" alphatest="blend"/>
-              <widget name="menu" position="320,410" size="1280,520" transparent="1" scrollbarMode="showNever" itemHeight="64" backgroundPixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_sel.png" foregroundColor="text_white" foregroundColorSelected="text_white" font="Bold;34"/>
+              <widget name="menu" position="320,410" size="1280,520" transparent="1" scrollbarMode="showNever" itemHeight="64" selectionPixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_sel.png" foregroundColor="text_white" foregroundColorSelected="text_white" font="Bold;34"/>
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_red.png" position="320,990" size="36,12" alphatest="blend"/>
+              <widget name="key_red" position="366,976" size="260,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_green.png" position="660,990" size="36,12" alphatest="blend"/>
+              <widget name="key_green" position="706,976" size="260,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
             </screen>
 
             <screen name="Setup" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
               <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/menu/menu_bg.png" position="0,0" size="1920,1080"/>
               <widget source="title" render="Label" position="560,26" size="800,72" transparent="1" halign="center" valign="center" font="Bold;48" foregroundColor="text_white"/>
               <widget name="config" position="260,180" size="1400,720" transparent="1" itemHeight="62" font="Regular;32"/>
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_red.png" position="260,985" size="36,12" alphatest="blend"/>
+              <widget name="key_red" position="306,972" size="320,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
+              <ePixmap pixmap="/usr/share/enigma2/ShashtiFHD/images/key_green.png" position="660,985" size="36,12" alphatest="blend"/>
+              <widget name="key_green" position="706,972" size="320,40" transparent="1" font="Regular;26" foregroundColor="text_white"/>
             </screen>
 
             <screen name="InfoBar" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="transparent">
@@ -220,6 +239,25 @@ jobs:
               </widget>
             </screen>
 
+            <screen name="MovieSelection" position="0,0" size="1920,1080" flags="wfNoBorder" backgroundColor="bg_dark">
+              <widget source="Title" render="Label" position="60,30" size="1800,64" transparent="1" font="Bold;42" foregroundColor="text_white"/>
+              <widget name="list" position="60,120" size="1800,760" transparent="1" itemHeight="64" font="Regular;30"/>
+              <widget name="freeDiskSpace" position="60,920" size="900,48" transparent="1" font="Bold;28" foregroundColor="accent_green"/>
+            </screen>
+
+            <screen name="Volume" position="660,70" size="600,80" flags="wfNoBorder" backgroundColor="#d90b1018">
+              <widget name="Volume" position="20,24" size="560,32" foregroundColor="accent_blue" backgroundColor="#1e293b"/>
+            </screen>
+
+            <screen name="Mute" position="1740,50" size="120,120" flags="wfNoBorder" backgroundColor="transparent">
+              <eLabel position="0,0" size="120,120" backgroundColor="#ccdc2626"/>
+            </screen>
+
+            <screen name="ChoiceBox" position="420,240" size="1080,600" backgroundColor="#f00b1018">
+              <widget name="text" position="40,30" size="1000,90" font="Bold;32" foregroundColor="accent_blue"/>
+              <widget name="list" position="40,140" size="1000,420" itemHeight="60" font="Regular;30"/>
+            </screen>
+
             <screen name="MessageBox" position="460,340" size="1000,400" backgroundColor="#e60b1018">
               <widget name="text" position="40,40" size="920,240" font="Regular;32" foregroundColor="text_white"/>
               <widget name="list" position="40,290" size="920,80" font="Bold;30"/>
@@ -230,10 +268,10 @@ jobs:
           tar -czf build_pkg/control.tar.gz -C "${ROOT}/CONTROL" .
           tar -czf build_pkg/data.tar.gz -C "${ROOT}" usr
           printf '2.0\n' > build_pkg/debian-binary
-          tar -czf "shashti-fhd_1.2-r0_all.ipk" -C build_pkg debian-binary control.tar.gz data.tar.gz
-          ls -lh shashti-fhd_1.2-r0_all.ipk
+          tar -czf "shashti-fhd_1.3-r0_all.ipk" -C build_pkg debian-binary control.tar.gz data.tar.gz
+          ls -lh shashti-fhd_1.3-r0_all.ipk
 
       - uses: actions/upload-artifact@v4
         with:
           name: enigma2-shashti-fhd-ipk-full
-          path: shashti-fhd_1.2-r0_all.ipk
+          path: shashti-fhd_1.3-r0_all.ipk
